@@ -1,0 +1,9 @@
+# Railway deploy settings for the HSIP platform. Secrets go in Railway Variables, never here.
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile.platform"
+
+[deploy]
+healthcheckPath = "/health"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
