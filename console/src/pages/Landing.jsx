@@ -120,7 +120,7 @@ export default function Landing() {
       </section>
 
       <section className="section" id="contact"><ContactForm /></section>
-      <footer className="foot small">© {new Date().getFullYear()} rewired89 · HSIP. Proof format and verifier are open: run <span className="mono">hsip-proof verify</span> on any bundle. <Link to="/operator">Operator</Link></footer>
+      <footer className="foot small">© {new Date().getFullYear()} Dayana Sanchez · HSIP. Proof format and verifier are open: run <span className="mono">hsip-proof verify</span> on any bundle. <Link to="/operator">Operator</Link></footer>
     </div>
   )
 }

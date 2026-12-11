@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "HSIP: multi-tenant proof platform for businesses (REST API + console)"
 license-file = "../../LICENSE"
-authors = ["rewired89"]
+authors = ["Dayana Sanchez"]
 
 [lib]
 name = "hsip_platform"

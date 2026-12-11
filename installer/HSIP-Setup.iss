@@ -6,7 +6,7 @@
 AppId={{8C8B8C3E-1D9E-4B16-8C34-44B1D3E7A9C1}
 AppName=HSIP
 AppVersion=0.2.0-mvp
-AppPublisher=rewired89
+AppPublisher=Dayana Sanchez
 DefaultDirName={pf}\HSIP
 DefaultGroupName=HSIP
 DisableProgramGroupPage=yes

@@ -16,8 +16,8 @@ setup(
     long_description=long_description,
     long_description_content_type="text/markdown",
     author="rewired89",
-    author_email="contact@nyxsystems.com",
-    url="https://github.com/nyxsystems/hsip-bank-sdk",
+    author_email="sanchezleal1989@gmail.com",
+    url="https://github.com/rewired89/hsip-bank-sdk",
     packages=find_packages(),
     python_requires=">=3.8",
     install_requires=[

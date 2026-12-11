@@ -39,7 +39,7 @@ Installing
 
 1. Run HSIP-Setup.exe
 2. Accept the default install path:
-   C:\Program Files\Nyx Systems\HSIP
+   C:\Program Files\HSIP
 
 You will get:
 
@@ -56,14 +56,14 @@ For now, startup is manual:
 1. Open a PowerShell window.
 2. Run:
 
-   cd "C:\Program Files\Nyx Systems\HSIP"
+   cd "C:\Program Files\HSIP"
    .\hsip-cli.exe daemon
 
    Leave this window open (daemon is running in foreground).
 
 3. Open a second PowerShell window and run:
 
-   cd "C:\Program Files\Nyx Systems\HSIP"
+   cd "C:\Program Files\HSIP"
    .\hsip-tray.exe
 
 If everything is OK:
@@ -88,7 +88,7 @@ This step is OPTIONAL and intended for testers.
 
 1. In one PowerShell window (with the daemon already running):
 
-   cd "C:\Program Files\Nyx Systems\HSIP"
+   cd "C:\Program Files\HSIP"
    .\hsip-gateway.exe
 
    You should see:

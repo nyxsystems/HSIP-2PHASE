@@ -597,12 +597,12 @@ lazy_static! {
 
 ### Community
 
-- **GitHub:** https://github.com/nyxsystems/hsip-enterprise (licensed customers only)
+- **GitHub:** https://github.com/rewired89/hsip-enterprise (licensed customers only)
 - **Documentation:** https://docs.hsip.dev
 
 ### Commercial Support
 
-- **Email:** support@nyxsystems.com
+- **Email:** sanchezleal1989@gmail.com
 - **SLA:** 24-hour response for Enterprise customers
 - **Emergency:** +1-XXX-XXX-XXXX (24/7 on-call)
 

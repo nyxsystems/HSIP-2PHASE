@@ -4,7 +4,7 @@ version = "2.0.0"
 edition = "2021"
 license = "SEE LICENSE IN LICENSE-ENTERPRISE"
 description = "HSIP Phase 2: Enterprise REST API and SDK layer"
-authors = ["rewired89"]
+authors = ["Dayana Sanchez"]
 
 [dependencies]
 tokio = { version = "1.39", features = ["full"] }

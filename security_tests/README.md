@@ -243,7 +243,7 @@ If tests fail or you find vulnerabilities:
 
 1. **Save test results**: All output is in `security_tests/results/`
 2. **Document the issue**: Attack vector, repro steps, severity
-3. **Contact**: nyxsystemsllc@gmail.com
+3. **Contact**: sanchezleal1989@gmail.com
 4. **Do NOT disclose publicly** until patched
 
 ## References

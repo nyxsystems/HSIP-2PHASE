@@ -209,15 +209,15 @@ This SDK handles the **backend signing**. You also need:
 1. **iOS SDK** - Verifies signatures in iOS banking app
 2. **Android SDK** - Verifies signatures in Android banking app
 
-Contact sales@nyxsystems.com for mobile SDKs and integration support.
+Contact sanchezleal1989@gmail.com for mobile SDKs and integration support.
 
 ## Support
 
 - Documentation: https://docs.hsip.io
-- Issues: https://github.com/nyxsystems/hsip-bank-sdk/issues
-- Email: support@nyxsystems.com
+- Issues: https://github.com/rewired89/hsip-bank-sdk/issues
+- Email: sanchezleal1989@gmail.com
 
 ## License
 
 Proprietary - HSIP Enterprise License
-Contact sales@nyxsystems.com for licensing information.
+Contact sanchezleal1989@gmail.com for licensing information.

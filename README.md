@@ -73,7 +73,7 @@ Scope Cargo commands with `-p`; the full workspace also builds unrelated crates.
 
 ## Security
 
-Cryptography: Ed25519 signatures, SHA-256, RFC 6962 Merkle trees, ChaCha20-Poly1305 for keys at rest. Report vulnerabilities privately to nyxsystemsllc@gmail.com. No independent third-party audit has been completed yet.
+Cryptography: Ed25519 signatures, SHA-256, RFC 6962 Merkle trees, ChaCha20-Poly1305 for keys at rest. Report vulnerabilities privately to sanchezleal1989@gmail.com. No independent third-party audit has been completed yet.
 
 ## License
 

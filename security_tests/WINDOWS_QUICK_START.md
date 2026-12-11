@@ -288,7 +288,7 @@ If you see `TAMPERED_DATA_BY_ATTACKER`:
 
 If you find vulnerabilities:
 
-📧 **Email:** nyxsystemsllc@gmail.com
+📧 **Email:** sanchezleal1989@gmail.com
 
 Include:
 - Attack vector description

@@ -10,7 +10,7 @@ Write-Host "== HSIP Update Script =="
 
 # ---- Paths ----
 $build = "C:\Users\melas\HSIP-fresh\target\release"
-$root  = "C:\Program Files\Nyx Systems\HSIP"
+$root  = "C:\Program Files\HSIP"
 Write-Host "Build dir: $build"
 Write-Host "Dest  dir: $root"
 

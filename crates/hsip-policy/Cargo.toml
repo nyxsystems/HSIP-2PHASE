@@ -4,7 +4,7 @@ version = "2.0.0"
 edition = "2021"
 license = "SEE LICENSE IN LICENSE-ENTERPRISE"
 description = "HSIP Phase 2: Consent policy engine with time-bounds, scopes, and revocation"
-authors = ["rewired89"]
+authors = ["Dayana Sanchez"]
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }

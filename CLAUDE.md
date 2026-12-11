@@ -34,7 +34,7 @@ Outreach research is done (2026-12-01) and saved in `docs/outreach/`: `evidence.
 
 ## Licensing
 
-**Sale goal (2026-12-11).** The owner wants to sell HSIP outright to a buyer, as a solo founder. The LLC is deactivated and removed from the project. Platform and Phase 2 crates: proprietary, all rights reserved (`LICENSE`). Open verifier, format and SDKs (`hsip-proof`, `hsip-verify-web`, `verifier/`, `sdk/prove-*`): Apache-2.0, already public, kept. No outside code is accepted. Summary in `LICENSE-NOTICE.md`. The repo is going private. Not legal advice.
+**Sale goal (2026-12-11, FINAL, do not re-ask).** The owner, Dayana Sanchez, wants to sell HSIP outright for money as a solo founder; she does not care what the buyer does after. She is the sole author and copyright holder; nobody else ever contributed. The LLC is dissolved and every mention of it is removed; never reintroduce a company name. Hosting a demo instance is allowed (needs her go on spend). Platform and Phase 2 crates: proprietary, all rights reserved (`LICENSE`). Open verifier, format and SDKs (`hsip-proof`, `hsip-verify-web`, `verifier/`, `sdk/prove-*`): Apache-2.0, already public, kept. No outside code is accepted. Summary in `LICENSE-NOTICE.md`. The repo is going private. Sale research: `myTEAM/sales-and-marketing-team/projects/hsip-prove/reports/partnerships-sale-plan.md`.
 
 ## Strategic direction
 

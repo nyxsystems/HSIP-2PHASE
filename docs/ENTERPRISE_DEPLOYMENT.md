@@ -120,7 +120,7 @@ HSIPClient.getInstance().addTrustAnchor(bankTrustAnchor)
 
 ```bash
 # Clone repository (private repo for licensed customers)
-git clone https://github.com/nyx-systems/hsip-enterprise.git
+git clone https://github.com/rewired89/hsip-enterprise.git
 cd hsip-enterprise
 
 # Build in release mode
@@ -429,7 +429,7 @@ output.elasticsearch:
 
 ### Commercial License
 
-Contact: sales@nyxsystems.com
+Contact: sanchezleal1989@gmail.com
 
 **Tiers:**
 - **Starter:** $5,000/month (up to 100K messages/month)
@@ -438,7 +438,7 @@ Contact: sales@nyxsystems.com
 
 ### Support Channels
 
-- **Email:** support@nyxsystems.com (24-hour SLA)
+- **Email:** sanchezleal1989@gmail.com (24-hour SLA)
 - **Slack:** Private channel for Enterprise customers
 - **Emergency:** +1-XXX-XXX-XXXX (24/7 for Critical issues)
 
