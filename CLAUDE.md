@@ -34,7 +34,7 @@ Outreach research is done (2026-12-01) and saved in `docs/outreach/`: `evidence.
 
 ## Licensing
 
-Platform (`crates/hsip-platform`, `console/`): AGPL-3.0-only plus a paid commercial license (`COMMERCIAL-LICENSE.md`). Open verifier, format and SDKs (`hsip-proof`, `hsip-verify-web`, `verifier/`, `sdk/prove-*`): Apache-2.0. Older protocol crates: HSIP Community License (non-commercial). Summary in `LICENSE-NOTICE.md`. The platform depends on `hsip-proof`, which is why that stays permissive. Do not accept outside code without a contributor agreement, or the commercial license cannot be offered. Not legal advice; a lawyer should review.
+**Sale goal (2026-12-11).** The owner wants to sell HSIP outright to a buyer, as a solo founder. The LLC is deactivated and removed from the project. Platform and Phase 2 crates: proprietary, all rights reserved (`LICENSE`). Open verifier, format and SDKs (`hsip-proof`, `hsip-verify-web`, `verifier/`, `sdk/prove-*`): Apache-2.0, already public, kept. No outside code is accepted. Summary in `LICENSE-NOTICE.md`. The repo is going private. Not legal advice.
 
 ## Strategic direction
 

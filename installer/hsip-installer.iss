@@ -4,7 +4,7 @@
 
 #define MyAppName "HSIP"
 #define MyAppVersion "0.2.1-security"
-#define MyAppPublisher "Nyx Systems LLC"
+#define MyAppPublisher "rewired89"
 #define MyAppURL "https://hsip.io"
 #define MyAppExeName "hsip-cli.exe"
 #define MyAppTrayName "hsip-tray.exe"

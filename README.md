@@ -69,7 +69,7 @@ cargo test -p hsip-proof -p hsip-platform
 cargo clippy -p hsip-proof -p hsip-platform --all-targets -- -D warnings
 ```
 
-Scope Cargo commands with `-p`; the full workspace also builds unrelated crates. Contributions: see [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
+Scope Cargo commands with `-p`; the full workspace also builds unrelated crates.
 
 ## Security
 
@@ -77,4 +77,4 @@ Cryptography: Ed25519 signatures, SHA-256, RFC 6962 Merkle trees, ChaCha20-Poly1
 
 ## License
 
-The platform (`crates/hsip-platform`, `console/`) is free under the GNU AGPL-3.0, or available under a paid commercial license if you want to build it into your own product without the AGPL's source-sharing terms. The open verifier, proof format and SDKs are Apache-2.0. The older protocol crates remain under the HSIP Community License (non-commercial). See [LICENSE-NOTICE.md](LICENSE-NOTICE.md) and [COMMERCIAL-LICENSE.md](COMMERCIAL-LICENSE.md). Commercial inquiries: nyxsystemsllc@gmail.com.
+The platform and the protocol crates are proprietary, all rights reserved. The open verifier, proof format and SDKs are Apache-2.0. See [LICENSE-NOTICE.md](LICENSE-NOTICE.md).

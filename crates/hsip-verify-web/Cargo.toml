@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "HSIP: the open proof verifier compiled to WebAssembly for the in-browser verifier page"
 license = "Apache-2.0"
-authors = ["Nyx Systems LLC"]
+authors = ["rewired89"]
 
 [lib]
 crate-type = ["cdylib", "rlib"]

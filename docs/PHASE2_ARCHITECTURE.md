@@ -1069,7 +1069,7 @@ HSIP Phase 2 transforms a solid cryptographic protocol (Phase 1) into a **revenu
 - Clear visual indicator (green = real, red = fake)
 - Control over message preferences
 
-**For Nyx Systems LLC:**
+**For rewired89:**
 - B2B revenue model ($5K-$50K/month per customer)
 - Defensible moat (cryptographic protocol + audit infrastructure)
 - Expansion path (hospitals, government, enterprises)
@@ -1084,5 +1084,5 @@ HSIP Phase 2 transforms a solid cryptographic protocol (Phase 1) into a **revenu
 
 **Document Version:** 2.0.0
 **Last Updated:** 2026-01-02
-**Author:** Nyx Systems LLC / Claude (AI Assistant)
+**Author:** rewired89 / Claude (AI Assistant)
 **License:** This architecture document is provided to commercial HSIP licensees under NDA. Phase 1 components remain under HSIP Community License.

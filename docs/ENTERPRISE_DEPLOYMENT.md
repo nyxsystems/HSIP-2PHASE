@@ -461,4 +461,4 @@ Contact: sales@nyxsystems.com
 
 **Document Version:** 2.0.0
 **Last Updated:** 2026-01-02
-**Author:** Nyx Systems LLC
+**Author:** rewired89

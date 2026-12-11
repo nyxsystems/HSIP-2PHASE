@@ -15,7 +15,7 @@ setup(
     description="HSIP Backend SDK for banks to sign verified messages",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    author="Nyx Systems LLC",
+    author="rewired89",
     author_email="contact@nyxsystems.com",
     url="https://github.com/nyxsystems/hsip-bank-sdk",
     packages=find_packages(),

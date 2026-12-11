@@ -350,4 +350,4 @@ resource_builder.set("FileVersion", "0.2.0.0");     // <-- Update this
 ---
 
 **Last Updated:** 2025-12-18
-**Maintainer:** Nyx Systems LLC
+**Maintainer:** rewired89
