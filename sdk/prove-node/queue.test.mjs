@@ -129,3 +129,10 @@ test('labelKey hashes subject and metadata, keeps clearLabels readable', async (
     p.srv.close()
   }
 })
+
+test('actaHash and aatHash match the pinned Python values', async () => {
+  const { actaHash, aatHash } = await import('./index.mjs')
+  const receipt = { payload: { type: 't', n: 1.5, s: [0.00001, true, null], b: '\u00e9' }, signature: { alg: 'EdDSA', kid: 'k', sig: '00' } }
+  assert.equal(actaHash(receipt), '875723d08a49a361d2f50fddf2ccab6f964516bbf8e33f4011e7c8f48d399290')
+  assert.equal(aatHash({ a: 1e21, batch: { x: 1 } }), 'a18fbc0bcef4f91fedea4a6ff70089101462846a93a65795324a14b10cb5c4d9')
+})

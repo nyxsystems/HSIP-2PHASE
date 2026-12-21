@@ -13,6 +13,7 @@
 //!    Carried in the bundle, not checked here.
 
 pub mod checkpoint;
+pub mod interop;
 pub mod mandate;
 pub mod merkle;
 pub mod witness;

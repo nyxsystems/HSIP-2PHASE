@@ -145,6 +145,19 @@ Run a witness: `hsip-proof witness witness-key.json state.json checkpoints.json 
 
 Limits: the first checkpoint a witness sees is taken on trust; a witness that colludes with the platform proves nothing; a witness that loses its state starts trusting afresh. The witness sees only hashes and positions. The platform does not run or store witnesses yet: the witness and the customer keep the co-signatures.
 
+## 7c. Other formats: ACTA receipts and Agent Audit Trail records
+
+Two IETF Internet-Drafts (individual submissions, not standards) chain agent records by hash but have no outside log, so whoever holds the file can drop or reorder records without a trace. HSIP checks their files and gives each record one hash; recording that hash as an HSIP `payload_hash` puts the record into HSIP's signed, batched and anchored log without sending its content.
+
+| Draft read | Record hash (what to record in HSIP) | Check |
+|---|---|---|
+| `draft-farley-acta-signed-receipts-04` | hex SHA-256 of JCS(whole receipt, signature included), the value of the next `previousReceiptHash` without `sha256:` | `hsip-proof acta-verify receipts.json [--key K] [--jwks keys.json]`: envelope and flat shapes, Ed25519 over JCS(payload), `issuer_id` = `kid`, chain links |
+| `draft-sharif-agent-audit-trail-12` | hex SHA-256 of JCS(record without `batch`), the value of the next `prev_hash` | `hsip-proof aat-verify records.jsonl [--key K]`: 13 required fields, `prev_hash` chain, timestamps, Ed25519 over SHA-256 of JCS(record without `signature`, `signature_classical`, `batch`), key picked by RFC 7638 thumbprint (`signer_kid`), flags a file that does not end with `session_end` |
+
+SDKs: `acta_hash`, `aat_hash` (Python, with a full RFC 8785 `jcs`), `actaHash`, `aatHash` (Node). Results per record are `valid`, `invalid` or `undecidable`; exit codes 0, 1, 3.
+
+Limits: only Ed25519 is checked; ES256 and ML-DSA-65 signatures are `undecidable`, never valid. Keys come only from the reader (`--key`, `--jwks`), never from the file. Drafts change; files from other versions may disagree with the authors' tools. HSIP does not write these formats: its own records lack fields both drafts require (sessions, trust levels, principals), and filling them in would be invented. These checks are not cross-tested against the drafts' own test suites yet.
+
 ## 8. Stability
 
 `hsip-proof/1` is frozen once published: fields are never repurposed. New capabilities arrive as new optional fields or a new format string.

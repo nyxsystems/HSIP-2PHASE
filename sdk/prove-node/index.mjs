@@ -67,6 +67,20 @@ export function blindLabel(labelKey, field, value) {
   return 'k1:' + mac.digest('hex')
 }
 
+/** Hex SHA-256 of a whole ACTA receipt (draft-farley-acta-signed-receipts-04), the value its
+ *  successor's `previousReceiptHash` names. Record it in HSIP as `payloadHash`; check the
+ *  file with `hsip-proof acta-verify`. */
+export function actaHash(receipt) {
+  return createHash('sha256').update(canonical(receipt)).digest('hex')
+}
+
+/** Hex SHA-256 of an Agent Audit Trail record without `batch` (draft-sharif-agent-audit-trail-12),
+ *  the value the next `prev_hash` names. Check the file with `hsip-proof aat-verify`. */
+export function aatHash(record) {
+  const { batch, ...rest } = record
+  return createHash('sha256').update(canonical(rest)).digest('hex')
+}
+
 /** RFC 8785 canonical JSON for the string-only envelope, then SHA-256 hex. */
 export function eventHash(envelope) {
   return createHash('sha256').update(canonical(envelope)).digest('hex')

@@ -15,6 +15,10 @@
 //! Outside witness (a separate party co-signs checkpoints it has checked):
 //!   `hsip-proof witness witness-key.json state.json checkpoints.json > cosignatures.json`
 //!   `hsip-proof witness-check checkpoints.json cosignatures.json --witness <key> [--witness <key>] [--min N]`
+//!
+//! Other formats (IETF drafts; prints each record's hash to record in HSIP):
+//!   `hsip-proof acta-verify receipts.json [--key <ed25519-key>] [--jwks keys.json]`
+//!   `hsip-proof aat-verify records.jsonl [--key <ed25519-key>]`
 
 use hsip_proof::{verify_bundle, verify_pack, Check, EvidencePack, ProofBundle};
 use std::process::ExitCode;
@@ -262,6 +266,99 @@ fn witness_check(args: &[String]) -> ExitCode {
     }
 }
 
+/// `acta-verify` and `aat-verify`: check a file of another format and print
+/// the hash of each record, which is what to record in HSIP as `payload_hash`.
+fn interop_verify(args: &[String], acta: bool) -> ExitCode {
+    use hsip_proof::interop;
+    let usage = "usage: hsip-proof acta-verify <receipts.json> [--key <key>] [--jwks <keys.json>]\n       hsip-proof aat-verify <records.jsonl> [--key <key>]\nKeys: Ed25519 public key as 64 hex, base64 or base64url. Give keys you got outside the file.";
+    let mut keys: Vec<(String, ed25519_dalek::VerifyingKey)> = Vec::new();
+    let mut i = 3;
+    while i < args.len() {
+        match (args[i].as_str(), args.get(i + 1)) {
+            ("--key", Some(k)) => match interop::parse_ed25519_key(k) {
+                Some(vk) => keys.push((String::new(), vk)),
+                None => {
+                    eprintln!("not an Ed25519 public key: {k}");
+                    return ExitCode::from(2);
+                }
+            },
+            ("--jwks", Some(path)) if acta => {
+                let v = match read_json(path) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        eprintln!("{e}");
+                        return ExitCode::from(2);
+                    }
+                };
+                for k in v
+                    .get("keys")
+                    .and_then(|k| k.as_array())
+                    .into_iter()
+                    .flatten()
+                {
+                    let kid = k.get("kid").and_then(|s| s.as_str()).unwrap_or("");
+                    let x = k.get("x").and_then(|s| s.as_str()).unwrap_or("");
+                    if k.get("crv").and_then(|s| s.as_str()) == Some("Ed25519") && !kid.is_empty() {
+                        if let Some(vk) = interop::parse_ed25519_key(x) {
+                            keys.push((kid.to_string(), vk));
+                        }
+                    }
+                }
+            }
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+        i += 2;
+    }
+    let text = match std::fs::read_to_string(&args[2]) {
+        Ok(t) => t,
+        Err(e) => {
+            eprintln!("cannot read {}: {e}", args[2]);
+            return ExitCode::from(2);
+        }
+    };
+    let report = if acta {
+        interop::acta_receipts_from_text(&text).map(|r| interop::verify_acta(&r, &keys))
+    } else {
+        let vks: Vec<_> = keys.into_iter().map(|(_, k)| k).collect();
+        interop::aat_records_from_text(&text).map(|r| interop::verify_aat(&r, &vks))
+    };
+    let r = match report {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(2);
+        }
+    };
+    println!("Read as {}", r.draft);
+    for res in &r.results {
+        println!(
+            "  [{}] #{:<4} hash {}",
+            match res.outcome.as_str() {
+                "valid" => "PASS",
+                "invalid" => "FAIL",
+                _ => "????",
+            },
+            res.index + 1,
+            res.record_hash
+        );
+        for n in &res.notes {
+            println!("         {n}");
+        }
+    }
+    for n in &r.notes {
+        println!("  note: {n}");
+    }
+    println!("RESULT: {}", r.outcome);
+    match r.outcome.as_str() {
+        "valid" => ExitCode::SUCCESS,
+        "invalid" => ExitCode::from(1),
+        _ => ExitCode::from(3),
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     if args.len() == 2 && args[1] == "keygen" {
@@ -318,6 +415,9 @@ fn main() -> ExitCode {
         }
         return checkpoint_check(&args[2], &args[3], key);
     }
+    if args.len() >= 3 && (args[1] == "acta-verify" || args[1] == "aat-verify") {
+        return interop_verify(&args, args[1] == "acta-verify");
+    }
     if args.len() == 5 && args[1] == "witness" {
         return witness(&args[2], &args[3], &args[4]);
     }
@@ -328,7 +428,7 @@ fn main() -> ExitCode {
         return mandate_check(&args[2], &args[3]);
     }
     if args.len() != 3 || args[1] != "verify" {
-        eprintln!("usage: hsip-proof verify <bundle-or-pack.json>\n       hsip-proof keygen\n       hsip-proof register-proof <org-id> <key.json>\n       hsip-proof mandate-sign <key.json> <mandate-body.json>\n       hsip-proof mandate-check <mandate.json> <proofs-or-pack.json>\n       hsip-proof checkpoint-check <pack.json> <checkpoints.json> [--key <platform-key-base64>]\n       hsip-proof witness <witness-key.json> <state.json> <checkpoints.json>\n       hsip-proof witness-check <checkpoints.json> <cosignatures.json> --witness <key> [--min N]");
+        eprintln!("usage: hsip-proof verify <bundle-or-pack.json>\n       hsip-proof keygen\n       hsip-proof register-proof <org-id> <key.json>\n       hsip-proof mandate-sign <key.json> <mandate-body.json>\n       hsip-proof mandate-check <mandate.json> <proofs-or-pack.json>\n       hsip-proof checkpoint-check <pack.json> <checkpoints.json> [--key <platform-key-base64>]\n       hsip-proof witness <witness-key.json> <state.json> <checkpoints.json>\n       hsip-proof witness-check <checkpoints.json> <cosignatures.json> --witness <key> [--min N]\n       hsip-proof acta-verify <receipts.json> [--key <key>] [--jwks <keys.json>]\n       hsip-proof aat-verify <records.jsonl> [--key <key>]");
         return ExitCode::from(2);
     }
     let raw = match std::fs::read_to_string(&args[2]) {

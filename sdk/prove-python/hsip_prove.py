@@ -52,7 +52,7 @@ import uuid
 import warnings
 from typing import Any, Dict, Iterable, List, Optional
 
-__all__ = ["Prove", "ProveError", "hash_payload", "blind_label"]
+__all__ = ["Prove", "ProveError", "hash_payload", "blind_label", "jcs", "acta_hash", "aat_hash"]
 
 
 class ProveError(Exception):
@@ -93,6 +93,60 @@ def _jcs(value: Any) -> str:
         keys = sorted(value, key=lambda k: k.encode("utf-16-be"))
         return "{" + ",".join(json.dumps(k, ensure_ascii=False) + ":" + _jcs(value[k]) for k in keys) + "}"
     return json.dumps(value, ensure_ascii=False)
+
+
+def _es_number(x: float) -> str:
+    """ECMAScript Number-to-String, which RFC 8785 uses for numbers."""
+    if x != x or x in (float("inf"), float("-inf")):
+        raise ValueError("JCS has no NaN or Infinity")
+    if x == 0:
+        return "0"
+    from decimal import Decimal
+    sign = "-" if x < 0 else ""
+    _, digits, exp = Decimal(repr(abs(x))).normalize().as_tuple()
+    d = "".join(map(str, digits))
+    k, n = len(d), exp + len(d)
+    if k <= n <= 21:
+        out = d + "0" * (n - k)
+    elif 0 < n <= 21:
+        out = d[:n] + "." + d[n:]
+    elif -6 < n <= 0:
+        out = "0." + "0" * (-n) + d
+    else:
+        e = n - 1
+        out = d[0] + ("." + d[1:] if k > 1 else "") + "e" + ("+" if e >= 0 else "-") + str(abs(e))
+    return sign + out
+
+
+def jcs(value: Any) -> str:
+    """RFC 8785 canonical JSON for any JSON value (objects, arrays, numbers)."""
+    if isinstance(value, dict):
+        keys = sorted(value, key=lambda k: k.encode("utf-16-be"))
+        return "{" + ",".join(json.dumps(k, ensure_ascii=False) + ":" + jcs(value[k]) for k in keys) + "}"
+    if isinstance(value, (list, tuple)):
+        return "[" + ",".join(jcs(v) for v in value) + "]"
+    if isinstance(value, bool) or value is None:
+        return json.dumps(value)
+    if isinstance(value, int):
+        return _es_number(float(value)) if abs(value) >= 2**53 else str(value)
+    if isinstance(value, float):
+        return _es_number(value)
+    return json.dumps(value, ensure_ascii=False)
+
+
+def acta_hash(receipt: Dict[str, Any]) -> str:
+    """Hex SHA-256 of a whole ACTA receipt (draft-farley-acta-signed-receipts-04),
+    the value its successor's `previousReceiptHash` names. Record it in HSIP as
+    `payload_hash` to put the receipt into an anchored log; check the file with
+    `hsip-proof acta-verify`."""
+    return hashlib.sha256(jcs(receipt).encode()).hexdigest()
+
+
+def aat_hash(record: Dict[str, Any]) -> str:
+    """Hex SHA-256 of an Agent Audit Trail record without its `batch` object
+    (draft-sharif-agent-audit-trail-12), the value the next `prev_hash` names.
+    Record it in HSIP as `payload_hash`; check the file with `hsip-proof aat-verify`."""
+    return hashlib.sha256(jcs({k: v for k, v in record.items() if k != "batch"}).encode()).hexdigest()
 
 
 def event_hash(envelope: Dict[str, Any]) -> str:
