@@ -16,8 +16,16 @@
 //   const prove = new Prove(url, key, { queuePath: '/var/lib/myapp/hsip-queue.jsonl' })
 //   await prove.record(...)   // { queued: true, ... } while the platform is down
 //   await prove.flush()       // call on a timer; also runs on the next record()
+//
+// Private labels: `subject` and `metadata` values are signed in plain text and the
+// platform can read them. Pass `labelKey` (a secret you keep, at least 16 bytes) and
+// each is replaced here by a keyed hash (`k1:<64 hex>`). Fields in `clearLabels` stay
+// readable (a permission rule on an amount needs that); `actor`, `action` and metadata
+// keys always do. Check a value with `blindLabel`. See docs/PROVE_PLATFORM.md.
+//
+//   const prove = new Prove(url, key, { labelKey: process.env.HSIP_LABEL_KEY, clearLabels: ['region'] })
 
-import { createHash, createPrivateKey, randomUUID, sign as edSign } from 'node:crypto'
+import { createHash, createHmac, createPrivateKey, randomUUID, sign as edSign } from 'node:crypto'
 import { appendFileSync, closeSync, fsyncSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 
 export class ProveError extends Error {
@@ -51,6 +59,14 @@ function loadSigner(material) {
   return createPrivateKey({ key: Buffer.concat([PKCS8_ED25519_PREFIX, Buffer.from(m, 'base64')]), format: 'der', type: 'pkcs8' })
 }
 
+/** Keyed hash of one label, as `new Prove(..., { labelKey })` sends it. `field` is
+ *  'subject' or the metadata key. Compare it with a value you expect to check or search. */
+export function blindLabel(labelKey, field, value) {
+  const mac = createHmac('sha256', Buffer.from(labelKey))
+  mac.update(Buffer.concat([Buffer.from('hsip-label/1\0'), Buffer.from(String(field)), Buffer.from([0]), Buffer.from(String(value))]))
+  return 'k1:' + mac.digest('hex')
+}
+
 /** RFC 8785 canonical JSON for the string-only envelope, then SHA-256 hex. */
 export function eventHash(envelope) {
   return createHash('sha256').update(canonical(envelope)).digest('hex')
@@ -81,8 +97,14 @@ export class Prove {
   #chain = Promise.resolve()
 
   #timer
+  #labelKey
+  #clear
+  #warned = false
 
-  constructor(baseUrl, apiKey, { timeoutMs = 15000, signingKey, queuePath, queueMax = 10000, flushIntervalMs = 30000 } = {}) {
+  constructor(baseUrl, apiKey, { timeoutMs = 15000, signingKey, queuePath, queueMax = 10000, flushIntervalMs = 30000, labelKey, clearLabels = [] } = {}) {
+    if (labelKey != null && Buffer.from(labelKey).length < 16) throw new Error('labelKey must be at least 16 bytes')
+    this.#labelKey = labelKey ?? null
+    this.#clear = new Set(clearLabels)
     this.baseUrl = baseUrl.replace(/\/+$/, '')
     this.apiKey = apiKey
     this.timeoutMs = timeoutMs
@@ -214,6 +236,16 @@ export class Prove {
 
   #item(record, { actor, action, subject = '', metadata = {}, payloadHash, stream }) {
     const payload_hash = payloadHash ?? hashPayload(record)
+    metadata = metadata ?? {}
+    if (this.#labelKey === null) {
+      if ((subject || Object.keys(metadata).length) && !this.#warned) {
+        this.#warned = true
+        process.emitWarning('HSIP: subject and metadata are sent in plain text; pass labelKey to hash them')
+      }
+    } else {
+      if (subject && !this.#clear.has('subject')) subject = blindLabel(this.#labelKey, 'subject', subject)
+      metadata = Object.fromEntries(Object.entries(metadata).map(([k, v]) => [k, this.#clear.has(k) ? v : blindLabel(this.#labelKey, k, v)]))
+    }
     return { ...(stream ? { stream } : {}), actor, action, subject, payload_hash, metadata }
   }
 

@@ -110,3 +110,22 @@ test('queue: relay answers 202 during an outage, otel shutdown drains', async ()
   assert.equal(p.seen.length, 2)
   srv.close(); p.srv.close()
 })
+
+test('labelKey hashes subject and metadata, keeps clearLabels readable', async () => {
+  const { blindLabel } = await import('./index.mjs')
+  const key = '0123456789abcdef'
+  // Same pinned value as sdk/prove-python/test_hsip_labels.py.
+  assert.equal(blindLabel(key, 'amount', '5000'), 'k1:819b05f1c3e43933e366a391bd2b80a2cf4bddb051bb1eb001e1eed46b02d9d8')
+  assert.throws(() => new Prove('http://x', 'k', { labelKey: 'short' }))
+  const p = await platform()
+  try {
+    const prove = new Prove(p.url, 'k', { labelKey: key, clearLabels: ['region'] })
+    await prove.record({ n: 1 }, { actor: 'a', action: 'x', subject: 'app-48211', metadata: { amount: '5000', region: 'eu' } })
+    const sent = p.seen[0]
+    assert.equal(sent.subject, blindLabel(key, 'subject', 'app-48211'))
+    assert.deepEqual(sent.metadata, { amount: blindLabel(key, 'amount', '5000'), region: 'eu' })
+    assert.equal(sent.actor, 'a')
+  } finally {
+    p.srv.close()
+  }
+})

@@ -26,10 +26,22 @@ Customer-held keys: if your organization registered its own signing key
 so the platform never holds it. Needs `pip install cryptography`.
 
     prove = Prove(url, api_key, signing_key_b64=open("hsip-key.json").read())
+
+Private labels: `subject` and `metadata` values are signed in plain text and
+the platform can read them. Pass `label_key` (a secret you keep, at least 16
+bytes) and each one is replaced here by a keyed hash, so the platform sees
+`k1:<64 hex>` instead of "48211" or "5000". Fields named in `clear_labels` stay
+readable (a permission rule on an amount needs that). `actor`, `action` and
+metadata keys always stay readable. Whoever holds the key can check a value
+with `blind_label`. Lose the key and the labels can no longer be read back;
+the proofs themselves still verify. See docs/PROVE_PLATFORM.md.
+
+    prove = Prove(url, api_key, label_key=os.environ["HSIP_LABEL_KEY"], clear_labels=["region"])
 """
 
 import base64
 import hashlib
+import hmac
 import json
 import os
 import threading
@@ -37,9 +49,10 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+import warnings
 from typing import Any, Dict, Iterable, List, Optional
 
-__all__ = ["Prove", "ProveError", "hash_payload"]
+__all__ = ["Prove", "ProveError", "hash_payload", "blind_label"]
 
 
 class ProveError(Exception):
@@ -60,6 +73,18 @@ def hash_payload(record: Any) -> str:
     else:
         data = json.dumps(record, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
     return hashlib.sha256(data).hexdigest()
+
+
+LABEL_PREFIX = "k1:"
+
+
+def blind_label(label_key, field: str, value: str) -> str:
+    """Keyed hash of one label, as `Prove(label_key=...)` sends it. `field` is
+    "subject" or the metadata key. Run it on a value you expect and compare,
+    to check or search records without the platform learning the value."""
+    key = label_key.encode() if isinstance(label_key, str) else bytes(label_key)
+    msg = b"hsip-label/1\x00" + field.encode() + b"\x00" + value.encode()
+    return LABEL_PREFIX + hmac.new(key, msg, hashlib.sha256).hexdigest()
 
 
 def _jcs(value: Any) -> str:
@@ -96,7 +121,13 @@ def _is_outage(e: BaseException) -> bool:
 class Prove:
     def __init__(self, base_url: str, api_key: Optional[str] = None, timeout: float = 15.0,
                  signing_key_b64: Optional[str] = None, queue_path: Optional[str] = None,
-                 queue_max: int = 10000, flush_interval: float = 30.0):
+                 queue_max: int = 10000, flush_interval: float = 30.0,
+                 label_key: Optional[Any] = None, clear_labels: Iterable[str] = ()):
+        if label_key is not None and len(label_key) < 16:
+            raise ValueError("label_key must be at least 16 bytes")
+        self._label_key = label_key
+        self._clear = set(clear_labels)
+        self._warned = False
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.timeout = timeout
@@ -239,7 +270,7 @@ class Prove:
         payload_hash: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Record one proof. Pass `record` (hashed here) or a precomputed `payload_hash`."""
-        item = self._item(record, actor, action, stream, subject, metadata, payload_hash)
+        item = self._make(record, actor, action, stream, subject, metadata, payload_hash)
         if not self._queue_path:
             return self._send(item)
         with self._qlock:
@@ -298,7 +329,7 @@ class Prove:
                     break
             return out
         payload = [
-            {k: v for k, v in self._item(i.get("record"), i["actor"], i["action"], None, i.get("subject", ""), i.get("metadata"), i.get("payload_hash")).items() if k != "stream"}
+            {k: v for k, v in self._make(i.get("record"), i["actor"], i["action"], None, i.get("subject", ""), i.get("metadata"), i.get("payload_hash")).items() if k != "stream"}
             for i in items
         ]
         body: Dict[str, Any] = {"items": payload}
@@ -317,6 +348,20 @@ class Prove:
                         raise
                     self._note_outage()
             return [{"ok": True, **self._enqueue({**p, **({"stream": stream} if stream else {})})} for p in payload]
+
+    def _make(self, *args) -> Dict[str, Any]:
+        item = Prove._item(*args)
+        if self._label_key is None:
+            if (item["subject"] or item["metadata"]) and not self._warned:
+                self._warned = True
+                warnings.warn("HSIP: subject and metadata are sent in plain text; pass label_key to hash them",
+                              stacklevel=3)
+            return item
+        if item["subject"] and "subject" not in self._clear:
+            item["subject"] = blind_label(self._label_key, "subject", item["subject"])
+        item["metadata"] = {k: v if k in self._clear else blind_label(self._label_key, k, v)
+                            for k, v in item["metadata"].items()}
+        return item
 
     @staticmethod
     def _item(record, actor, action, stream, subject, metadata, payload_hash) -> Dict[str, Any]:

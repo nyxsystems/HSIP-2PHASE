@@ -84,7 +84,7 @@ Scope Cargo commands with `-p`; building the whole workspace pulls in unrelated 
 
 ## Platform invariants (do not break)
 
-- **Record content never reaches the platform.** `POST /v1/ingest` accepts only `payload_hash` (64-hex SHA-256). Never add a field carrying decision content.
+- **Record content never reaches the platform.** `POST /v1/ingest` accepts only `payload_hash` (64-hex SHA-256). Never add a field carrying decision content. `subject` and `metadata` are stored in clear unless the customer uses SDK private labels (`label_key`/`labelKey`, keyed `k1:` hashes, format unchanged); never claim labels are hidden by default. The pinned label vector in `test_hsip_labels.py` and `queue.test.mjs` must match across SDKs.
 - **`hsip-proof` is the single source of truth** for envelope hashing, signing, Merkle and verification. The server calls it; it never reimplements those steps. `hsip-proof/1` is frozen: `crates/hsip-proof/tests/samples.rs` pins real fixtures in `docs/examples/prove/`. A failure there is a breaking format change that would invalidate issued proofs.
 - **`POST /v1/verify` and `verify/match` stay DB-free and auth-free** (pure functions of the body).
 - **Chain integrity** relies on `UNIQUE(stream_id, seq)` and `UNIQUE(stream_id, prev_hash)` plus the retry loop in `engine::record`. Never insert into `proofs` anywhere else.
@@ -116,7 +116,7 @@ Scope Cargo commands with `-p`; building the whole workspace pulls in unrelated 
 
 ## Known gaps (do not claim otherwise)
 
-Signing keys are custodial by default (the platform holds each org key); customer-held keys exist but are opt-in per org and one-way (see `docs/PROVE_PLATFORM.md`); Stripe billing and outbound email (HTTP API) are implemented but unverified against live accounts and off until configured (`HSP_STRIPE_*`, `HSP_EMAIL_*`), otherwise plan changes are applied by the operator and invites are copy-paste links; no master-key rotation; rate limits are per node; Docker image and `embed-console` release flow are written and the embed build is verified, but the image has not been built in CI. See `docs/PROVE_PLATFORM.md` "Honest limits".
+Labels (`subject`, `metadata`) are plain text unless the customer opts into private labels; `actor`, `action` and metadata keys are always readable. Signing keys are custodial by default (the platform holds each org key); customer-held keys exist but are opt-in per org and one-way (see `docs/PROVE_PLATFORM.md`); Stripe billing and outbound email (HTTP API) are implemented but unverified against live accounts and off until configured (`HSP_STRIPE_*`, `HSP_EMAIL_*`), otherwise plan changes are applied by the operator and invites are copy-paste links; no master-key rotation; rate limits are per node; Docker image and `embed-console` release flow are written and the embed build is verified, but the image has not been built in CI. See `docs/PROVE_PLATFORM.md` "Honest limits".
 
 ## Scope decisions on old feature ideas (evaluated 2026-11, do not reopen without new evidence)
 
