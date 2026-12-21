@@ -11,6 +11,10 @@
 //!
 //! Checkpoints you kept (signed stream heads the platform gave you earlier):
 //!   `hsip-proof checkpoint-check pack.json checkpoints.json [--key <platform-key>]`   does this history match them
+//!
+//! Outside witness (a separate party co-signs checkpoints it has checked):
+//!   `hsip-proof witness witness-key.json state.json checkpoints.json > cosignatures.json`
+//!   `hsip-proof witness-check checkpoints.json cosignatures.json --witness <key> [--witness <key>] [--min N]`
 
 use hsip_proof::{verify_bundle, verify_pack, Check, EvidencePack, ProofBundle};
 use std::process::ExitCode;
@@ -131,6 +135,133 @@ fn checkpoint_check(pack_path: &str, cps_path: &str, key: &str) -> ExitCode {
     }
 }
 
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
+        .unwrap_or(0)
+}
+
+/// Co-signs checkpoints in position order, keeping memory in `state_path`.
+/// Prints the co-signatures; refusals go to stderr and exit 1.
+fn witness(key_path: &str, state_path: &str, cps_path: &str) -> ExitCode {
+    let run = || -> Result<(Vec<hsip_proof::Cosignature>, Vec<String>), String> {
+        let key = read_json(key_path)?
+            .get("private_key_b64")
+            .and_then(|s| s.as_str())
+            .and_then(hsip_proof::signing_key_from_b64)
+            .ok_or("key file must be the JSON printed by `hsip-proof keygen`")?;
+        let mut state: hsip_proof::WitnessState = match std::fs::read_to_string(state_path) {
+            Ok(raw) => serde_json::from_str(&raw)
+                .map_err(|e| format!("{state_path} is not a witness state: {e}"))?,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Default::default(),
+            Err(e) => return Err(format!("cannot read {state_path}: {e}")),
+        };
+        let mut cps = hsip_proof::checkpoints_from_value(read_json(cps_path)?)?;
+        cps.sort_by_key(|c| c.body.seq.trim().parse::<i64>().unwrap_or(i64::MAX));
+        let (mut out, mut refused) = (Vec::new(), Vec::new());
+        let now = now_ms();
+        for cp in &cps {
+            match hsip_proof::witness_checkpoint(cp, &mut state, &key, now) {
+                Ok(c) => out.push(c),
+                Err(e) => refused.push(format!(
+                    "{}/{} position {}: {e}",
+                    cp.body.org_id, cp.body.stream_id, cp.body.seq
+                )),
+            }
+        }
+        let text = serde_json::to_string_pretty(&state).map_err(|e| e.to_string())?;
+        let tmp = format!("{state_path}.tmp");
+        std::fs::write(&tmp, text).map_err(|e| format!("cannot write {tmp}: {e}"))?;
+        std::fs::rename(&tmp, state_path).map_err(|e| format!("cannot write {state_path}: {e}"))?;
+        Ok((out, refused))
+    };
+    match run() {
+        Ok((out, refused)) => {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&out).unwrap_or_else(|_| "[]".into())
+            );
+            for r in &refused {
+                eprintln!("REFUSED {r}");
+            }
+            if refused.is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            }
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn witness_check(args: &[String]) -> ExitCode {
+    let usage = "usage: hsip-proof witness-check <checkpoints.json> <cosignatures.json> --witness <key-base64> [--witness <key>] [--min N]";
+    let (mut trusted, mut min) = (Vec::new(), 1usize);
+    let mut i = 4;
+    while i < args.len() {
+        match (args[i].as_str(), args.get(i + 1)) {
+            ("--witness", Some(k)) => trusted.push(k.clone()),
+            ("--min", Some(n)) => match n.parse() {
+                Ok(n) => min = n,
+                Err(_) => {
+                    eprintln!("{usage}");
+                    return ExitCode::from(2);
+                }
+            },
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+        i += 2;
+    }
+    if trusted.is_empty() {
+        eprintln!("{usage}\nName at least one witness key you trust, got through a channel other than these files.");
+        return ExitCode::from(2);
+    }
+    let run = || -> Result<hsip_proof::WitnessReport, String> {
+        let cps = hsip_proof::checkpoints_from_value(read_json(&args[2])?)?;
+        let cosigs = hsip_proof::cosignatures_from_value(read_json(&args[3])?)?;
+        Ok(hsip_proof::check_witnessed(&cps, &cosigs, &trusted, min))
+    };
+    let r = match run() {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(2);
+        }
+    };
+    for res in &r.results {
+        println!(
+            "  [{}] position {:<8} {} trusted witness(es)",
+            if res.state == "witnessed" {
+                "PASS"
+            } else {
+                "FAIL"
+            },
+            res.seq,
+            res.witnesses.len()
+        );
+    }
+    for note in &r.ignored {
+        println!("  note: {note}");
+    }
+    if r.ok {
+        println!(
+            "RESULT: every checkpoint has at least {} trusted witness(es)",
+            r.required
+        );
+        ExitCode::SUCCESS
+    } else {
+        println!("RESULT: not enough trusted witnesses for every checkpoint");
+        ExitCode::from(1)
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     if args.len() == 2 && args[1] == "keygen" {
@@ -187,11 +318,17 @@ fn main() -> ExitCode {
         }
         return checkpoint_check(&args[2], &args[3], key);
     }
+    if args.len() == 5 && args[1] == "witness" {
+        return witness(&args[2], &args[3], &args[4]);
+    }
+    if args.len() >= 4 && args[1] == "witness-check" {
+        return witness_check(&args);
+    }
     if args.len() == 4 && args[1] == "mandate-check" {
         return mandate_check(&args[2], &args[3]);
     }
     if args.len() != 3 || args[1] != "verify" {
-        eprintln!("usage: hsip-proof verify <bundle-or-pack.json>\n       hsip-proof keygen\n       hsip-proof register-proof <org-id> <key.json>\n       hsip-proof mandate-sign <key.json> <mandate-body.json>\n       hsip-proof mandate-check <mandate.json> <proofs-or-pack.json>\n       hsip-proof checkpoint-check <pack.json> <checkpoints.json> [--key <platform-key-base64>]");
+        eprintln!("usage: hsip-proof verify <bundle-or-pack.json>\n       hsip-proof keygen\n       hsip-proof register-proof <org-id> <key.json>\n       hsip-proof mandate-sign <key.json> <mandate-body.json>\n       hsip-proof mandate-check <mandate.json> <proofs-or-pack.json>\n       hsip-proof checkpoint-check <pack.json> <checkpoints.json> [--key <platform-key-base64>]\n       hsip-proof witness <witness-key.json> <state.json> <checkpoints.json>\n       hsip-proof witness-check <checkpoints.json> <cosignatures.json> --witness <key> [--min N]");
         return ExitCode::from(2);
     }
     let raw = match std::fs::read_to_string(&args[2]) {

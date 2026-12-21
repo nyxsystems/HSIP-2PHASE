@@ -129,6 +129,22 @@ Checking: `hsip-proof checkpoint-check pack.json checkpoints.json [--key <platfo
 
 Limits: it only covers positions you hold a checkpoint for, and a platform that signs nothing leaves nothing to compare. Pin the platform key with `--key` to also check who signed.
 
+## 7b. Outside witnesses (`hsip-cosign/1`)
+
+Checkpoints kept by one customer protect only that customer. A witness is a separate party (an auditor, a partner, another company) that co-signs each checkpoint of a stream after checking it against everything it signed before. It refuses: a lower position than one it signed (rollback), a different head or checkpoint for a position it signed (split history), a checkpoint that does not link through `prev_checkpoint_hash` to the last one it signed (gap or split; feed it the missing checkpoints in order), one dated before the last, and one dated more than 5 minutes ahead of its clock.
+
+```jsonc
+{ "format": "hsip-cosign/1", "checkpoint_hash": "<hex>", "org_id": "...", "stream_id": "...",
+  "seq": "8", "head_hash": "<hex>", "platform_key": "<base64, the checkpoint's signer>",
+  "witness_key": "<base64>", "witnessed_ms": "1766...",
+  "cosign_hash": "<hex SHA-256 of JCS(all fields above)>",
+  "signature": "<base64 Ed25519 over the 32 raw bytes of cosign_hash>" }
+```
+
+Run a witness: `hsip-proof witness witness-key.json state.json checkpoints.json > cosignatures.json` (state is created on first run and must be kept; refusals print `REFUSED` and exit 1). Check: `hsip-proof witness-check checkpoints.json cosignatures.json --witness <key> [--witness <key>] [--min N]`. Only keys the reader names count; a co-signature from an unknown key proves nothing.
+
+Limits: the first checkpoint a witness sees is taken on trust; a witness that colludes with the platform proves nothing; a witness that loses its state starts trusting afresh. The witness sees only hashes and positions. The platform does not run or store witnesses yet: the witness and the customer keep the co-signatures.
+
 ## 8. Stability
 
 `hsip-proof/1` is frozen once published: fields are never repurposed. New capabilities arrive as new optional fields or a new format string.

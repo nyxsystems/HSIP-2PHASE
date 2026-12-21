@@ -15,6 +15,7 @@
 pub mod checkpoint;
 pub mod mandate;
 pub mod merkle;
+pub mod witness;
 
 use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
@@ -32,6 +33,10 @@ pub use mandate::{
     MandateBody, MandateReport, Violation, MANDATE_FORMAT,
 };
 pub use merkle::{MerkleTree, ProofStep, Side};
+pub use witness::{
+    check_witnessed, cosign_hash, cosignatures_from_value, verify_cosignature, witness_checkpoint,
+    CosignBody, Cosignature, WitnessReport, WitnessResult, WitnessState, COSIGN_FORMAT,
+};
 
 pub const ENVELOPE_FORMAT: &str = "hsip-proof/1";
 pub const BUNDLE_FORMAT: &str = "hsip-proof-bundle/1";
